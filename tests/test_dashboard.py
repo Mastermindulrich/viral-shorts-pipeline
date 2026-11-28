@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 import app_runtime as r
+import autopilot as ap
 import content_policy as policy
 import pipeline as p
 
@@ -16,7 +17,11 @@ class DashboardTests(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
         data=Path(self.temp.name)/'data'
+        # autopilot fixes its file paths at import, so they need their own patches; without them
+        # the dashboard's autopilot.ready() pruned the real data/autopilot-queue.json during a full run.
         for patcher in [patch.object(p,'DATA',data),patch.object(r,'STATE',data/'activity.json'),
+                        patch.object(ap,'QUEUE',data/'autopilot-queue.json'),patch.object(ap,'STATE',data/'autopilot.json'),
+                        patch.object(ap,'SETTINGS',data/'autopilot-settings.json'),
                         patch.object(r,'LOG',data/'logs'/'activity.log'),
                         patch.object(r,'readiness',return_value=[dict(name='Ollama running',ok=True,detail='',fix='',required=True)])]:
             patcher.start(); self.addCleanup(patcher.stop)
