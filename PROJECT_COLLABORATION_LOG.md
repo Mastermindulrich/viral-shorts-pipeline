@@ -269,3 +269,9 @@ Changes: `content_policy.scene_risk` (see handoff, copyright guard) blocks trail
 Open item (not fixed, cause unconfirmed): on 2026-11-23 22:13 the Mac's `data/autopilot-queue.json` was rewritten to an empty ready list 1 s after a code update, dropping a clip kept for quota; likely the dashboard rerunning during the code swap.
 
 Tests: before 162 OK; after `python -m unittest discover -s tests -v` → 164 OK (new `test_movie_and_tv_scenes_are_blocked_even_from_fan_channels`, `test_queued_clip_from_blocked_source_is_held_back_before_posting`).
+
+## 2026-11-24 — Claude — public home page and privacy policy for Google OAuth publishing
+
+To stop the weekly YouTube sign-in expiry, the owner is moving the Google OAuth app from Testing to Production. Google's "Publier l'application" button stays disabled until Branding is complete (home page, privacy policy, authorized domain, needed once a logo is set). Added a static site in `docs/` (`index.html`, `privacy.html`, `terms.html`, `style.css`, `logo.png`, `.nojekyll`) for GitHub Pages (main branch, `/docs`). URLs: https://mastermindulrich.github.io/viral-shorts-pipeline/ plus `privacy.html` and `terms.html`; authorized domain `mastermindulrich.github.io`. No code changes.
+
+Tests: before 162 OK; after `python -m unittest discover -s tests` → 162 OK.
