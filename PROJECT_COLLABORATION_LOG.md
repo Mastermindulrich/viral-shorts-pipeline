@@ -275,3 +275,9 @@ Tests: before 162 OK; after `python -m unittest discover -s tests -v` → 164 OK
 To stop the weekly YouTube sign-in expiry, the owner is moving the Google OAuth app from Testing to Production. Google's "Publier l'application" button stays disabled until Branding is complete (home page, privacy policy, authorized domain, needed once a logo is set). Added a static site in `docs/` (`index.html`, `privacy.html`, `terms.html`, `style.css`, `logo.png`, `.nojekyll`) for GitHub Pages (main branch, `/docs`). URLs: https://mastermindulrich.github.io/viral-shorts-pipeline/ plus `privacy.html` and `terms.html`; authorized domain `mastermindulrich.github.io`. No code changes.
 
 Tests: before 162 OK; after `python -m unittest discover -s tests` → 162 OK.
+
+## 2026-11-28 — Claude — full test run no longer empties the real autopilot queue
+
+Root cause found on the owner's Mac: `tests/test_dashboard.py` patched `pipeline.DATA` but not `autopilot.QUEUE/STATE/SETTINGS`, which are fixed at import. In a full `unittest discover` run autopilot is already imported with the real paths, so the dashboard's `autopilot.ready()` pruned the real `data/autopilot-queue.json` against the empty temp folder. That is what emptied the queue on 2026-11-23 22:13 and again on 2026-11-28 (both right after the test run that follows a code update). The test is skipped where Streamlit is not installed, so CI never showed it. Fix: the dashboard test now patches those three paths. Also `test_focus_videos_pass_category_filter_and_rank_first` now runs with a temporary data folder because `filter_ranked` reads learning and news desk files (it failed on the Mac with real data). Test-only change. Mac: PR #12 applied (c992010), queue restored, 164 OK, queue unchanged after a full run (checked with cmp).
+
+Tests: before 164 OK; after `python -m unittest discover -s tests -v` → 164 OK.

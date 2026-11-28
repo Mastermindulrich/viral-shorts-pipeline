@@ -26,10 +26,12 @@ class FocusTests(unittest.TestCase):
         items=[dict(base,id='a',title='Champions League goal reaction',priority_score=60),
                dict(base,id='b',title='GTA 6 police chase gone wrong',priority_score=55,source='Gamer')]
         prefs=dict(s.DEFAULTS,categories=['Champions League and football'])
-        ranked=s.filter_ranked(items,prefs,now)
-        self.assertEqual([x['id'] for x in ranked],['b','a'])
-        self.assertTrue(ranked[0]['focus'])
-        self.assertEqual([x['id'] for x in s.filter_ranked(items,dict(prefs,focus=''),now)],['a'])
+        # filter_ranked reads learning and news desk files; keep the real data folder out of it.
+        with tempfile.TemporaryDirectory() as td, patch.object(p,'DATA',Path(td)):
+            ranked=s.filter_ranked(items,prefs,now)
+            self.assertEqual([x['id'] for x in ranked],['b','a'])
+            self.assertTrue(ranked[0]['focus'])
+            self.assertEqual([x['id'] for x in s.filter_ranked(items,dict(prefs,focus=''),now)],['a'])
 
     def test_scan_mixes_trending_news_one_gta_search_and_topics(self):
         service=MagicMock()
