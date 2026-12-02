@@ -290,11 +290,11 @@ Changes (details in handoff section 2, "Permission-first sourcing"):
 - `content_policy.py`: `copyright_settings()` (mode `permission_only` by default, permitted and blocked channel names and ids), `STRIKE_FILERS`, `PROMINENT_CREATORS` do-not-clip list (large creators, their clip channels, and every creator clipped before today), `is_creative_commons`, `source_audit`; `copyright_risk` now requires a CC licence or a permitted channel and refuses reactions built on trailers. More news networks added to `RIGHTS_HOLDER_NAMES` (MS NOW, LiveNOW from FOX, NBC News NOW, ...). Trailer, music reaction and movie scene topics retired; the streamer topic no longer names streamers.
 - `scouting.py`: CC-only searches, one permitted channel searched per scan, licence and channel id saved by `refresh`. `newsdesk.py`: CC filter on the yt-dlp search. `preparation.py`: licence and channel id saved in `source.json`. `autopilot.py`: CC BY note in the credit, `posted_sources` / `copyright_audit`. `app_runtime.py copyright-audit` command.
 - `config/copyright.json`: `mode`, `permitted_channels`, `permitted_channel_ids`, `block_channel_ids`; Tyrone Magnus blocked by name and id.
-- Tests: legacy content-policy tests run in blocklist mode (each isolates its own rule); fixtures in test_autopilot, test_source_screening and test_studio_upgrade now carry a CC licence; the "Kai Cenat Clips" allowed examples were replaced (that channel is now on the do-not-clip list, owner rule change). New `PermissionFirstTests` (7 tests).
+- Tests: legacy content-policy tests run in blocklist mode (each isolates its own rule); fixtures in test_autopilot, test_source_screening, test_studio_upgrade and test_dashboard now carry a CC licence; the "Kai Cenat Clips" allowed examples were replaced (that channel is now on the do-not-clip list, owner rule change). New `PermissionFirstTests` (7 tests).
 
 Decision: permission-first rather than a bigger blocklist, because the strike came from a mid-size creator no blocklist would have named. Honest limits: no rule guarantees zero risk (fake CC uploads, music inside CC videos), and clip volume will drop sharply.
 
 Mac: autopilot paused at the owner's choice (decision card, 2026-12-02 03:04 UTC) until this is installed.
 
-Tests: before 164 OK (3 skipped); after `python -m unittest discover -s tests -v` → 171 OK (3 skipped).
+Tests: before 164 OK (3 skipped without Streamlit); after `python -m unittest discover -s tests -v` → 171 OK with Streamlit installed, 0 skipped (CI caught the dashboard fixture, which the first local run skipped).
 
