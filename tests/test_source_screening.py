@@ -39,7 +39,7 @@ class SourceProblemTests(unittest.TestCase):
         service=MagicMock()
         snippet=dict(publishedAt='2026-11-08T00:00:00Z',channelTitle='Creator',defaultAudioLanguage='en',liveBroadcastContent='none')
         service.videos.return_value.list.return_value.execute.return_value={'items':[
-            dict(id='good',snippet=dict(snippet,title='Interview moment'),statistics={'viewCount':'100'},contentDetails={'duration':'PT8M'},status={'privacyStatus':'public','uploadStatus':'processed'}),
+            dict(id='good',snippet=dict(snippet,title='Interview moment'),statistics={'viewCount':'100'},contentDetails={'duration':'PT8M'},status={'privacyStatus':'public','uploadStatus':'processed','license':'creativeCommon'}),
             dict(id='live',snippet=dict(snippet,title='Live now',liveBroadcastContent='live'),statistics={},contentDetails={'duration':'P0D'}),
             dict(id='ended',snippet=dict(snippet,title='Stream still processing'),statistics={},contentDetails={'duration':'PT9M'},liveStreamingDetails={'actualStartTime':'2026-11-08T00:00:00Z'}),
             dict(id='long',snippet=dict(snippet,title='Full podcast'),statistics={},contentDetails={'duration':'PT1H10M'}),

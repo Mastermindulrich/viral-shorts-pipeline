@@ -117,6 +117,9 @@ def credit(job):
     gta=policy.is_focus(dict(title=record.get('title','')+' '+job['title'],description=record.get('description','')))
     lines=[]
     if creator: lines.append(f'Original video by {creator}. All credit to the creator; full video linked below.')
+    if policy.is_creative_commons(record):
+        # CC BY asks for attribution and a note of the licence.
+        lines.append('Source licensed under Creative Commons Attribution (CC BY).')
     lines.append('#GTA6 #GTAVI #Shorts' if gta else '#Shorts')
     return '\n'.join(lines), gta
 
@@ -129,6 +132,38 @@ def source_risk(ident):
         record=p.read(source) if source.exists() else {}
     except (OSError,ValueError,KeyError): return ''
     return policy.copyright_risk(dict(record,title=record.get('title',''),source=record.get('creator','')))
+
+
+def posted_sources():
+    """Every clip already on the channel with the metadata of the video it was cut from."""
+    rows=[]
+    for path in sorted((p.DATA/'exports').glob('*/upload.json')):
+        try:
+            receipt=p.read(path)
+            if receipt.get('state')!='uploaded': continue
+            job=p.read(path.parent/'job.json')
+            source=Path(job.get('input','')).parent/'source.json'
+            record=p.read(source) if source.exists() else {}
+        except (OSError,ValueError): continue
+        rows.append(dict(record,clip=path.parent.name,video_id=receipt.get('video_id',''),
+                         uploaded_at=receipt.get('uploaded_at',''),clip_title=job.get('title',''),
+                         source_url=record.get('source_url') or job.get('source_url','')))
+    return rows
+
+
+def copyright_audit(rows=None):
+    """Clips already posted that the current copyright rules would refuse (owner 2026-12-02).
+
+    Read-only: it lists them in data/copyright-audit.json so the owner can make them private in
+    YouTube Studio. A takedown can arrive for any of them; three strikes close the channel."""
+    rows=posted_sources() if rows is None else rows
+    risky=policy.source_audit(rows)
+    report=dict(checked_at=dt.datetime.now(dt.timezone.utc).isoformat(),posted=len(rows),risky=len(risky),
+                videos=[dict(video_id=x['video_id'],url='https://youtu.be/'+x['video_id'],clip_title=x.get('clip_title',''),
+                             source=x.get('creator',''),source_title=x.get('title',''),source_url=x.get('source_url',''),
+                             uploaded_at=x.get('uploaded_at',''),reason=x['reason']) for x in risky])
+    p.write(p.DATA/'copyright-audit.json',report)
+    return report
 
 
 def publish(ident):

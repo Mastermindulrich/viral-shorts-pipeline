@@ -30,28 +30,29 @@ TOPICS=[
     {'name':'Champions League and football','query':'"Champions League" | Mbappe | Messi | Ronaldo reaction controversy goal fan footage'},
     {'name':'Viral sports moments','query':'NBA | basketball | football | tennis incredible moment controversy athlete reaction'},
     {'name':'Influencer life','query':'influencer creator drama surprise lifestyle viral moment'},
-    {'name':'Streamer moments','query':'Kai Cenat | IShowSpeed | streamer viral moment reaction'},
+    {'name':'Streamer moments','query':'streamer viral moment funny reaction'},
     {'name':'Just happened','query':'breaking unexpected unbelievable caught on camera incident'},
     {'name':'Sports controversies','query':'athlete football player apology controversy interview reaction'},
-    {'name':'Movie scenes and fan cuts','query':'fan reaction theater moment premiere crowd -"official clip" -movieclips'},
     {'name':'Engineering hacks','query':'engineering hack invention clever mechanism demonstration'},
     {'name':'Celebrity viral footage','query':'celebrity red carpet beach fashion paparazzi viral moment'},
     {'name':'Gaming and streamers','query':'gaming streamer funny intense viral moments'},
     {'name':'Hot interviews','query':'heated revealing celebrity interview viral'},
     {'name':'African urban dance','query':'African urban dance amapiano afrobeats azonto dance'},
     {'name':'TikTok dance challenges','query':'TikTok viral dance challenge'},
-    {'name':'Movie trailers','query':'trailer reaction breakdown things you missed'},
-    {'name':'Music reactions','query':'music video reaction first time hearing'},
     {'name':'Breaking news today','query':'breaking news today what happened reaction'},
     {'name':'Politics today','query':'politics news today speech debate moment'},
     {'name':'World news and geopolitics','query':'world news today geopolitics conflict announcement'},
     {'name':'Celebrity news','query':'celebrity news today viral moment interview'}]
 
+# Retired topics. Music and gaming culture were replaced earlier; trailers, movie scenes and
+# music reactions were dropped on 2026-12-02 after the channel's first copyright strike (a clip of a
+# trailer reaction video): those searches only ever return footage someone else owns twice over.
+RETIRED_TOPICS=('Music and concerts','Gaming and internet culture','Movie trailers','Movie scenes and fan cuts','Music reactions')
+
 def discovery_config(config):
     """Overlay policy on old local configs, which the updater deliberately preserves."""
     result=dict(config)
-    topics=[dict(x) for x in config.get('topics',[]) if x['name'] not in
-            ('Music and concerts','Gaming and internet culture')]
+    topics=[dict(x) for x in config.get('topics',[]) if x['name'] not in RETIRED_TOPICS]
     names={x['name'] for x in topics}
     topics.extend(dict(x) for x in TOPICS if x['name'] not in names)
     result['topics']=topics
@@ -90,7 +91,8 @@ RIGHTS_HOLDER_NAMES=[
     'cnn','fox news','msnbc','nbc news','abc news','cbs news','cbs mornings','bbc news','sky news','al jazeera english',
     'reuters','associated press','the associated press','cnbc','bloomberg','bloomberg television','the guardian','the new york times',
     'the washington post','wall street journal','the wall street journal','pbs newshour','nbc nightly news','channel 4 news','itv news',
-    'global news','cbc news','ctv news','france 24 english','dw news','times radio','gb news','newsmax','fox business',
+    'global news','cbc news','ms now','msnow','nbc news now','abc news live','livenow from fox','fox 5 dc',
+    'forbes breaking news','the hill','c-span','sky news australia','wion','firstpost','the interview','times now','al jazeera','ctv news','france 24 english','dw news','times radio','gb news','newsmax','fox business',
     # Record labels and music companies
     'universal music group','umg','sony music','sony music entertainment','warner music','warner music group','atlantic records',
     'interscope','interscope records','def jam','def jam recordings','columbia records','rca records','capitol records',
@@ -177,31 +179,146 @@ def normal_channel(item):
     return re.sub(r'\s+',' ',re.sub(r'[\u2122\u00ae|•·:()\[\]_.,!-]+',' ',name)).strip()
 
 
-def copyright_overrides():
-    """Owner edits in config/copyright.json: allow_channels / block_channels (exact names, any case)."""
+# ---------- Permission-first sourcing (owner 2026-12-02) ----------
+# On 2026-12-01 the channel received its first copyright strike: a clip cut from Tyrone Magnus's
+# "Voltron - Official Teaser Trailer | Reaction!" was taken down at his request. The old guard allowed
+# reactions and commentary, assuming only studios and networks file claims. That was wrong: every
+# creator owns their own uploads and can file a takedown, and three strikes end a channel.
+# The owner asked for as close to zero strike risk as possible, so sourcing is now permission-first:
+# a video is used only when its uploader chose a reuse licence (YouTube's Creative Commons, CC BY)
+# or its channel is on the owner's permission list in config/copyright.json. Block lists still apply
+# on top. No list can guarantee zero risk (an uploader can mark someone else's footage as CC), which
+# is why the studio, scene, trailer and re-upload checks above still run on licensed videos too.
+MODES=('permission_only','blocklist')
+# People who have filed takedowns against this channel. Any channel whose name contains the name,
+# the channel ids, and any video whose description names the contact address are skipped for good.
+STRIKE_FILERS=[dict(name='Tyrone Magnus',channel_ids=['UCs95gwav7frv5HTVqAGa7uQ'],contacts=['tyronemagnusmedia'],
+                    strike=dict(date='2026-12-01',our_video='eLerzwsqLhc',source_video='1mqLRT1sgxg'))]
+# Do-not-clip creators: large creators and their clip channels (they or their teams enforce their
+# rights and fans recognise their footage instantly), plus every creator this channel already clipped
+# before 2026-12-02 (each one is a person who may find the clip and file a takedown). Skipped as channel names (with suffixes such as "Clips",
+# "Live", "TV") and as names in a video title, unless the owner lists the channel as permitted.
+PROMINENT_CREATORS=[
+    'mrbeast','beast reacts','mrbeast gaming','kai cenat','ishowspeed','adin ross','xqc','asmongold','zackrawrr','jynxzi',
+    'sketch','duke dennis','agent 00','fanum','amp','yourrage','plaqueboymax','lacy','stableronaldo','n3on','sneako',
+    'pokimane','ludwig','hasanabi','mizkif','nickeh30','ninja','tfue','sypherpk','lazarbeam','muselk','ssundee',
+    'pewdiepie','markiplier','jacksepticeye','penguinz0','moistcr1tikal','videogamedunkey','dunkey','smosh','sml',
+    'vanossgaming','dream','georgenotfound','technoblade','sidemen','ksi','miniminter','w2s','behzinga','vikkstar123',
+    'logan paul','jake paul','impaulsive','dude perfect','mark rober','veritasium','linus tech tips','mkbhd',
+    'marques brownlee','unbox therapy','fireship','digital foundry','any austin','emergency awesome','heavy spoilers',
+    'nerdrotic','critical drinker','the critical drinker','new rockstars','screen junkies','cinemawins','cinemasins',
+    'h3 podcast','h3h3productions','h3 podcast highlights','theo von','flagrant','andrew schulz','powerfuljre','joe rogan',
+    'jre clips','full send podcast','nelk','no jumper','fresh and fit','the diary of a ceo','lex fridman','hasan piker',
+    'charlie kirk','ben shapiro','piers morgan uncensored','tucker carlson','the joe budden podcast','club shay shay',
+    'druski','deshae frost','kevin hart','thinknoodles','techy plays','foltyngaming','nemsk','tgg','westjett',
+    'tmartn2','iambeanz','modest pelican','lucas blue','vuvie','boltmotivation','breaking eighty','tyrone magnus',
+    'dhu realm','one media coverage','blushcrunch studio','movietrailers entertainment','nerdrotic daily','gaga gaming']
+# Generic words that are also creator names: matched as a channel name only, never in titles.
+PROMINENT_CHANNEL_ONLY={'sketch','amp','lacy','dream','ninja','dunkey','tgg','sml','sidemen','nelk','flagrant','vuvie'}
+CREATOR_SUFFIX=r'(?:\s+(?:clips?|live|tv|highlights?|reacts?|reactions?|vods?|plus|shorts|daily|official|archive|extra|moments|uncut|podcast|gaming|2|3|too|again|fan\s*page|fans|channel))*'
+PROMINENT_CHANNEL=re.compile(r'^(?:the\s+)?(?:'+'|'.join(re.escape(x) for x in PROMINENT_CREATORS)+r')'+CREATOR_SUFFIX+r'$',re.I)
+PROMINENT_TITLE=re.compile(r'(?<![\w@])(?:'+'|'.join(re.escape(x) for x in PROMINENT_CREATORS if x not in PROMINENT_CHANNEL_ONLY)+r')(?:\'?s)?(?!\w)',re.I)
+CC_LICENSE=re.compile(r'creative\s*commons?|^creativecommon$|\bcc[\s-]?by\b',re.I)
+
+
+def copyright_settings():
+    """Owner settings in config/copyright.json.
+
+    mode: permission_only (default) or blocklist. permitted_channels / permitted_channel_ids:
+    channels that gave written permission to clip them. block_channels / block_channel_ids: never
+    used. allow_channels: names never treated as rights holders by the name match (old setting;
+    it is not reuse permission)."""
     import json
     from pathlib import Path
     path=Path(__file__).resolve().parent/'config'/'copyright.json'
     try: data=json.loads(path.read_text()) if path.exists() else {}
     except (OSError,ValueError): data={}
-    clean=lambda values:{normal_channel(dict(source=x)).casefold() for x in values or [] if str(x).strip()}
-    return clean(data.get('allow_channels')),clean(data.get('block_channels'))
+    names=lambda values:{normal_channel(dict(source=x)).casefold() for x in values or [] if str(x).strip()}
+    ids=lambda values:{str(x).strip().casefold() for x in values or [] if str(x).strip()}
+    mode=str(data.get('mode') or 'permission_only')
+    return dict(mode=mode if mode in MODES else 'permission_only',
+                allow=names(data.get('allow_channels')),block=names(data.get('block_channels')),
+                block_ids=ids(data.get('block_channel_ids')),permitted=names(data.get('permitted_channels')),
+                permitted_ids=ids(data.get('permitted_channel_ids')))
+
+
+def copyright_overrides():
+    """(allow_channels, block_channels) from config/copyright.json, kept for older callers."""
+    cfg=copyright_settings()
+    return cfg['allow'],cfg['block']
+
+
+def is_creative_commons(item):
+    """True when the uploader chose YouTube's Creative Commons licence (CC BY: reuse allowed)."""
+    return bool(CC_LICENSE.search(str(item.get('license') or '').strip()))
+
+
+def channel_id(item):
+    return str(item.get('channel_id') or item.get('channelId') or '').strip().casefold()
+
+
+def strike_filer(item):
+    """The strike filer this video belongs to (channel name, id or contact address), or ''."""
+    channel=normal_channel(item).casefold(); ident=channel_id(item)
+    text=(str(item.get('title',''))+' '+str(item.get('description',''))).casefold()
+    for filer in STRIKE_FILERS:
+        if filer['name'].casefold() in channel or ident in {x.casefold() for x in filer['channel_ids']}:
+            return filer['name']
+        if any(c in text for c in filer['contacts']) or filer['name'].casefold() in str(item.get('title','')).casefold():
+            return filer['name']
+    return ''
+
+
+def permitted(item, cfg=None):
+    cfg=cfg or copyright_settings()
+    ident=channel_id(item)
+    return normal_channel(item).casefold() in cfg['permitted'] or bool(ident and ident in cfg['permitted_ids'])
 
 
 def copyright_risk(item):
-    """Plain-English reason a video is likely the rights holder's own material, or ''.
+    """Plain-English reason not to use a video, or ''.
 
-    An estimate from channel name and title. Fan, eyewitness, streamer, reaction and
-    commentary uploads are allowed; an official cut stays blocked even when re-uploaded."""
-    channel=normal_channel(item)
-    allowed,blocked=copyright_overrides()
-    if channel.casefold() in allowed: return ''
-    if channel and (RIGHTS_HOLDER.match(channel) or channel.casefold() in blocked):
-        return f'Official rights-holder channel ({channel}): skipped to avoid copyright claims'
+    Order: strike filers and the owner's block list always win; then do-not-clip creators and their clip
+    channels (unless the owner has their permission); then rights holders, official cuts, trailers
+    and scenes; and finally, in permission_only mode, the video must carry a Creative Commons
+    licence or come from a permitted channel. These are estimates from metadata, not legal advice."""
+    cfg=copyright_settings()
+    channel=normal_channel(item); key=channel.casefold(); ident=channel_id(item)
+    filer=strike_filer(item)
+    if filer:
+        return f'{filer} filed a copyright strike against this channel: never used again, to avoid copyright claims'
+    if key in cfg['block'] or (ident and ident in cfg['block_ids']):
+        return f'Blocked channel ({channel or ident}): skipped to avoid copyright claims'
+    allowed=permitted(item,cfg)
     title=str(item.get('title',''))
+    if not allowed:
+        if channel and PROMINENT_CHANNEL.match(channel):
+            return f'Creator on the do-not-clip list ({channel}): skipped to avoid copyright claims'
+        named=PROMINENT_TITLE.search(title)
+        if named:
+            return f'Footage of a creator on the do-not-clip list ({named.group(0)}): skipped to avoid copyright claims'
+    if key not in cfg['allow'] and channel and RIGHTS_HOLDER.match(channel):
+        return f'Official rights-holder channel ({channel}): skipped to avoid copyright claims'
     if OFFICIAL_CUT.search(title) and not COMMENTARY.search(title):
         return 'Official studio, network or publisher cut (trailer, clip or episode): skipped to avoid copyright claims'
-    return scene_risk(item)
+    # Reactions to trailers and official cuts carry two owners' rights (the studio's and the reactor's).
+    if cfg['mode']=='permission_only' and (OFFICIAL_CUT.search(title) or STUDIO_PROMO.search(title)):
+        return 'Reaction or breakdown built on a trailer or official cut: skipped to avoid copyright claims'
+    scene=scene_risk(item)
+    if scene: return scene
+    if cfg['mode']=='permission_only' and not allowed and not is_creative_commons(item):
+        return 'No reuse permission (not Creative Commons, channel not on the permission list): skipped to avoid copyright claims'
+    return ''
+
+
+def source_audit(records):
+    """Which already-posted clips the current rules would refuse. records: dicts with the
+    source metadata (title, creator/source, license, channel_id) plus video_id. Returns the risky ones."""
+    risky=[]
+    for record in records:
+        reason=copyright_risk(dict(record,source=record.get('creator') or record.get('source','')))
+        if reason: risky.append(dict(record,reason=reason))
+    return risky
 
 
 def screen(item):

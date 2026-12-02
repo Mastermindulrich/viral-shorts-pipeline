@@ -178,7 +178,7 @@ class CaptionTests(unittest.TestCase):
         scene=e.validate_scene(fixture.scene,fixture.segments)
         with tempfile.TemporaryDirectory() as td,patch.object(p,'DATA',Path(td)/'data'):
             source=Path(td)/'source.mp4'; source.write_bytes(b'test')
-            p.write(source.parent/'source.json',dict(title='English interview',audio_language='en',clearance_reference='creator:123'))
+            p.write(source.parent/'source.json',dict(title='English interview',audio_language='en',clearance_reference='creator:123',license='creativeCommon'))
             key=p.digest(source)[:16]
             transcript=p.DATA/'transcripts'/(key+'-words-small-v3.json')
             p.write(transcript,fixture.segments)
