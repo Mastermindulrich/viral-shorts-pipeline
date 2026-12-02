@@ -20,6 +20,7 @@ CLICK_WEIGHT=.6
 BUZZ_BOOST=10
 NICHE_SHARE=3
 TRENDING_NAME='Trending today'
+PERMITTED_NAME='Permitted channel'
 TRENDING_FEED='https://trends.google.com/trending/rss?geo={region}'
 CATEGORY_TERMS={
     'Champions League and football':r'champions league|football|soccer|mbapp[eé]|messi|ronaldo|goal|real madrid|barcelona',
@@ -28,14 +29,12 @@ CATEGORY_TERMS={
     'Streamer moments':r'streamer|kai cenat|ishowspeed|adin ross|twitch|streaming',
     'Just happened':r'breaking|caught on camera|unexpected|incident|just happened|unbelievable',
     'Sports controversies':r'athlete|football|mbapp[eé]|apolog|controvers|sport|nba',
-    'Movie scenes and fan cuts':r'movie|film|scene|cinema',
     'Engineering hacks':r'engineering|hack|invention|mechanism|diy|experiment|machine',
     'Celebrity viral footage':r'celebrity|celebrities|red carpet|paparazzi|premiere|fashion|actress|actor|model',
     'Gaming and streamers':r'gaming|gamer|gameplay|streamer|twitch',
     'Hot interviews':r'interview|podcast|debate|heated',
     'African urban dance':r'african|amapiano|afrobeats|azonto|dance',
     'TikTok dance challenges':r'tiktok|dance challenge',
-    'Movie trailers':r'trailer|teaser', 'Music reactions':r'react|first time hearing',
     policy.FOCUS['name']:policy.FOCUS['pattern'],
     'Breaking news today':r'breaking|news|today|just in|update|announce',
     'Politics today':r'politic|president|senate|congress|election|minister|parliament|trump|white house|debate',
@@ -95,7 +94,7 @@ def filter_ranked(items, prefs=None, now=None):
         if prefs['source_preference']=='Exclude likely official' and source_type.startswith('Likely'): continue
         categories=categories_for(item)
         focus=bool(prefs.get('focus')) and policy.is_focus(item)
-        trending=item.get('discovered_via')==TRENDING_NAME
+        trending=item.get('discovered_via') in (TRENDING_NAME,PERMITTED_NAME)
         if prefs['categories'] and not set(categories).intersection(prefs['categories']) and item.get('discovered_via')!='Your event search' and not focus and not trending: continue
         penalty=learning.source_penalty(item,now)
         if penalty is None: continue  # this channel's videos never produced a usable clip (paused 14 days)
@@ -246,7 +245,7 @@ def refresh():
                 excluded.append(dict(id=item['id'],title=snippet.get('title',''),reason=problem))
                 continue
             candidate=dict(lookup[item['id']],title=snippet['title'],source=snippet['channelTitle'],
-                           channel_id=snippet.get('channelId',''),
+                           channel_id=snippet.get('channelId',''),license=status.get('license',''),
                            categoryId=snippet.get('categoryId',''),description=snippet.get('description',''),
                            defaultAudioLanguage=snippet.get('defaultAudioLanguage',''),
                            defaultLanguage=snippet.get('defaultLanguage',''))
@@ -372,18 +371,35 @@ def discover_broad():
         state['focus_cursor']=(focus_cursor+1)%len(queries)
     topic_budget=max(0,min(budget-len(requests),len(topics)))
     requests.extend(topics[(cursor+offset)%len(topics)] for offset in range(topic_budget))
+    # Permission-first sourcing (owner 2026-12-02, after the first copyright strike): searches ask
+    # YouTube for Creative Commons videos only, and channels that gave written permission are
+    # checked for new uploads (one per scan, rotating). Popular-chart videos rarely carry a reuse
+    # licence; scouting.refresh() reads each video's licence and the guard drops the rest.
+    strict=policy.copyright_settings()['mode']=='permission_only'
+    licence=dict(videoLicense='creativeCommon') if strict else {}
+    permitted_ids=sorted(policy.copyright_settings()['permitted_ids'])
+    permitted_cursor=int(state.get('permitted_cursor',0))
+    for n in range(min(1,len(permitted_ids))):
+        requests.append(dict(name=PERMITTED_NAME,channel=permitted_ids[(permitted_cursor+n)%len(permitted_ids)]))
     for offset,topic in enumerate(requests):
         queried.append(topic['name'])
         try:
             order='date' if (cursor+offset)%2 else 'viewCount'
-            response=service.search().list(part='snippet',type='video',q=topic['query'],order=order,
-                                           publishedAfter=after,maxResults=20,relevanceLanguage='en').execute()
+            if topic.get('channel'):
+                # A channel id from config is lowercase there; YouTube ids are case-sensitive.
+                exact=next((x for x in p.read(p.ROOT/'config'/'copyright.json').get('permitted_channel_ids',[])
+                            if x.casefold()==topic['channel']),topic['channel'])
+                query=dict(channelId=exact,order='date')
+            else:
+                query=dict(q=topic['query'],order=order,relevanceLanguage='en',**licence)
+            response=service.search().list(part='snippet',type='video',publishedAfter=after,maxResults=20,**query).execute()
             for x in response.get('items',[]):
                 vid=x.get('id',{}).get('videoId')
                 if not vid: continue
                 sn=x['snippet']
                 found[vid]=dict(id=vid,title=sn['title'],url='https://www.youtube.com/watch?v='+vid,
-                               published=sn['publishedAt'],source=sn['channelTitle'],discovered_via=topic['name'])
+                               published=sn['publishedAt'],source=sn['channelTitle'],channel_id=sn.get('channelId',''),
+                               discovered_via=topic['name'],**({'license':'creativeCommon'} if licence and not topic.get('channel') else {}))
         except Exception as exc: errors.append(f"{topic['name']}: {exc}")
     hidden=skipped_ids()
     rows=sorted(policy.visible_candidates([x for x in found.values() if x['id'] not in hidden and x.get('published','')>=after]),key=lambda x:x.get('published',''),reverse=True)[:1000]
@@ -391,6 +407,7 @@ def discover_broad():
     p.write(state_path,{'next_topic':(cursor+topic_budget)%len(topics), 'last_topics':queried,
                         'focus_cursor':int(state.get('focus_cursor',0)),'trend_cursor':int(state.get('trend_cursor',0)),
                         'event_cursor':int(state.get('event_cursor',0))+1,
+                        'permitted_cursor':permitted_cursor+min(1,len(permitted_ids)),
                         'last_scan':now.isoformat(),'errors':errors})
     if errors and not rows: raise RuntimeError('Discovery failed. '+' | '.join(errors))
     return {'saved_candidates':len(rows),'searched_topics':queried,'next_topic':topics[(cursor+topic_budget)%len(topics)]['name'],'warnings':errors}

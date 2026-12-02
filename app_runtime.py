@@ -374,6 +374,13 @@ if __name__=='__main__':
         import autopilot; autopilot.install()
     elif sys.argv[1]=='uninstall-autopilot':
         import autopilot; autopilot.uninstall()
+    elif sys.argv[1]=='copyright-audit':
+        # Read-only list of posted clips the current copyright rules would refuse (owner 2026-12-02).
+        import autopilot
+        report=autopilot.copyright_audit()
+        print(f"{report['risky']} of {report['posted']} posted clips come from sources the copyright guard now refuses.")
+        for x in report['videos']: print(f"{x['url']}  {x['source'][:30]:<30} {x['reason'][:90]}")
+        print('Saved to data/copyright-audit.json. Make these private in YouTube Studio to remove the exposure.')
     elif sys.argv[1]=='health':
         import health; print(health.report_text(int(sys.argv[2]) if len(sys.argv)>2 else 24))
     elif sys.argv[1]=='doctor':

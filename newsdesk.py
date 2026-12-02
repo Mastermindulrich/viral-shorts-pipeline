@@ -596,7 +596,11 @@ def fresh_stories(stories, kind, count):
 def search_youtube(query, limit=8):
     """Recent YouTube uploads for a query through yt-dlp (no API quota). Upload date: this week."""
     import yt_dlp
-    url='https://www.youtube.com/results?search_query='+urllib.parse.quote_plus(query)+'&sp=EgIIAw%253D%253D'
+    # Filters: uploaded this week, plus Creative Commons only while the copyright guard is in
+    # permission_only mode (owner 2026-12-02). scouting.refresh() confirms each licence with the API.
+    import content_policy as policy
+    sp='EgQIAzAB' if policy.copyright_settings()['mode']=='permission_only' else 'EgIIAw%3D%3D'
+    url='https://www.youtube.com/results?search_query='+urllib.parse.quote_plus(query)+'&sp='+urllib.parse.quote(sp)
     with yt_dlp.YoutubeDL(dict(quiet=True,no_warnings=True,extract_flat=True,playlistend=limit,skip_download=True)) as ydl:
         info=ydl.extract_info(url,download=False)
     found=[]
@@ -606,7 +610,8 @@ def search_youtube(query, limit=8):
         duration=entry.get('duration')
         if duration and not 30<=duration<=20*60: continue
         found.append(dict(id=vid,title=entry.get('title') or '',url='https://www.youtube.com/watch?v='+vid,
-                          source=entry.get('channel') or entry.get('uploader') or ''))
+                          source=entry.get('channel') or entry.get('uploader') or '',
+                          channel_id=entry.get('channel_id') or ''))
     return found[:limit]
 
 

@@ -1,5 +1,9 @@
 {
-  "_help": "Channels listed in allow_channels are never treated as rights holders; block_channels adds channels to skip. Exact channel names, any letter case.",
+  "_help": "Copyright guard settings (see content_policy.py). mode permission_only (default since 2026-12-02): only Creative Commons videos and channels in permitted_channels / permitted_channel_ids are clipped. mode blocklist: the older, riskier rule (any channel not on a block list). Add a channel to permitted_channels only after its owner gave you written permission to clip it; keep that message. block_channels / block_channel_ids are never used. allow_channels only stops a name from matching the built-in rights-holder list; it is not permission. Exact channel names, any letter case.",
+  "mode": "permission_only",
+  "permitted_channels": [],
+  "permitted_channel_ids": [],
   "allow_channels": [],
-  "block_channels": []
+  "block_channels": ["Tyrone Magnus"],
+  "block_channel_ids": ["UCs95gwav7frv5HTVqAGa7uQ"]
 }

@@ -30,7 +30,8 @@ class DashboardTests(unittest.TestCase):
             url=f'https://www.youtube.com/watch?v=video{i:06d}',source=f'Channel {i//3}',channel_id=f'UC{i//3}',
             published=(now-dt.timedelta(hours=2)).isoformat(),views=50000,likes=2000,average_views_per_hour=20000,
             measured_views_per_hour=None,duration_seconds=300,priority_score=100-i,policy_version=policy.VERSION,
-            defaultAudioLanguage='en',signal_label='Lifetime average; growth not yet measured') for i in range(30)])
+            defaultAudioLanguage='en',license='creativeCommon',  # permission-first guard (2026-12-02)
+            signal_label='Lifetime average; growth not yet measured') for i in range(30)])
         source='https://www.youtube.com/watch?v=LRm3E-2xF-0'
         p.write(data/'exports'/'old'/'job.json',dict(id='old',title='Earlier upload',source_url=source,start=10,end=40))
         p.write(data/'exports'/'old'/'upload.json',dict(state='uploaded',video_id='abc',uploaded_at=now.isoformat(),privacy='public'))

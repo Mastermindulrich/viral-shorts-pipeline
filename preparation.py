@@ -88,7 +88,8 @@ def import_video(url, clearance=''):
             if problem: raise ValueError(problem)
             decision=policy.screen(dict(title=info.get('title',''),creator=info.get('uploader',''),
                                         description=info.get('description',''),audio_language=info.get('language',''),
-                                        categoryId=policy.category_id(info.get('categories'))))
+                                        categoryId=policy.category_id(info.get('categories')),
+                                        license=info.get('license') or '',channel_id=info.get('channel_id') or ''))
             if not decision['eligible']: raise ValueError(decision['reason'])
             folder.mkdir(parents=True, exist_ok=True)
             # Reuse the metadata already read instead of asking YouTube twice.
@@ -105,7 +106,9 @@ def import_video(url, clearance=''):
     record = dict(input=str(files[0].resolve()),source_url=url,title=info.get('title',''),
                   creator=info.get('uploader',''),clearance_reference=clearance.strip(),
                   audio_language=info.get('language',''),description=info.get('description',''),
-                  categoryId=policy.category_id(info.get('categories')))
+                  categoryId=policy.category_id(info.get('categories')),
+                  # Reuse licence and channel id: the copyright guard checks them again before posting.
+                  license=info.get('license') or '',channel_id=info.get('channel_id') or '')
     p.write(receipt,record)
     return record
 

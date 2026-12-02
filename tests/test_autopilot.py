@@ -122,6 +122,9 @@ class RunTests(unittest.TestCase):
         dest=p.DATA/'exports'/ident
         p.write(dest/'job.json',dict(id=ident,title='GTA 6 moment',input=str(p.DATA/'imports'/'v'/'source.mp4'),source_url='u'))
         (dest/'clip.mp4').write_bytes(b'x')
+        # Permission-first guard (2026-12-02): the source video carries a Creative Commons licence.
+        source=p.DATA/'imports'/'v'/'source.json'
+        if not source.exists(): p.write(source,dict(title='GTA 6 street race',creator='Indie Creator',license='creativeCommon'))
         if queued: ap.enqueue([dict(id=ident)])
 
     def fake_publish(self, ident):
@@ -134,7 +137,8 @@ class RunTests(unittest.TestCase):
         p.write(p.DATA/'imports'/'v'/'source.json',dict(title='Avengers: Doomsday | Final Trailer',creator='Marvel Entertainment'))
         fan_job=p.read(p.DATA/'exports'/'fan'/'job.json'); fan_job['input']=str(p.DATA/'imports'/'w'/'source.mp4')
         p.write(p.DATA/'exports'/'fan'/'job.json',fan_job)
-        p.write(p.DATA/'imports'/'w'/'source.json',dict(title='Kai Cenat plays GTA 6',creator='Kai Cenat Clips'))
+        p.write(p.DATA/'imports'/'w'/'source.json',dict(title='GTA 6 street race',creator='Indie Creator',
+                                                        license='Creative Commons Attribution license (reuse allowed)'))
         noon=dt.datetime.now(dt.timezone.utc).replace(hour=17,minute=0)
         with patch.object(ap,'publish',side_effect=self.fake_publish), patch.object(ap,'local_now',return_value=noon), \
              patch.object(ap,'prepare_round',return_value=([],[])):

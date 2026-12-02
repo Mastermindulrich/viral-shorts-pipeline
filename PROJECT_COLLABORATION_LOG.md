@@ -281,3 +281,20 @@ Tests: before 162 OK; after `python -m unittest discover -s tests` → 162 OK.
 Root cause found on the owner's Mac: `tests/test_dashboard.py` patched `pipeline.DATA` but not `autopilot.QUEUE/STATE/SETTINGS`, which are fixed at import. In a full `unittest discover` run autopilot is already imported with the real paths, so the dashboard's `autopilot.ready()` pruned the real `data/autopilot-queue.json` against the empty temp folder. That is what emptied the queue on 2026-11-23 22:13 and again on 2026-11-28 (both right after the test run that follows a code update). The test is skipped where Streamlit is not installed, so CI never showed it. Fix: the dashboard test now patches those three paths. Also `test_focus_videos_pass_category_filter_and_rank_first` now runs with a temporary data folder because `filter_ranked` reads learning and news desk files (it failed on the Mac with real data). Test-only change. Mac: PR #12 applied (c992010), queue restored, 164 OK, queue unchanged after a full run (checked with cmp).
 
 Tests: before 164 OK; after `python -m unittest discover -s tests -v` → 164 OK.
+
+## 2026-12-02 — Claude — permission-first sourcing after the first copyright strike
+
+Why: on 2026-12-01 YouTube removed `eLerzwsqLhc` ("Henry Cavill's Role in Voltron") and gave the channel its first copyright strike, at the request of Tyrone Magnus (TyroneMagnusMedia@gmail.com). The clip was cut from his "Voltron - Official Teaser Trailer | Reaction!" (`1mqLRT1sgxg`), found on the CA popular chart and allowed because the guard treated reactions and other creators' footage as safe. The owner asked to get as close to zero strike risk as possible, block the filer's accounts and other prominent creators, and stay fully automatic.
+
+Changes (details in handoff section 2, "Permission-first sourcing"):
+- `content_policy.py`: `copyright_settings()` (mode `permission_only` by default, permitted and blocked channel names and ids), `STRIKE_FILERS`, `PROMINENT_CREATORS` do-not-clip list (large creators, their clip channels, and every creator clipped before today), `is_creative_commons`, `source_audit`; `copyright_risk` now requires a CC licence or a permitted channel and refuses reactions built on trailers. More news networks added to `RIGHTS_HOLDER_NAMES` (MS NOW, LiveNOW from FOX, NBC News NOW, ...). Trailer, music reaction and movie scene topics retired; the streamer topic no longer names streamers.
+- `scouting.py`: CC-only searches, one permitted channel searched per scan, licence and channel id saved by `refresh`. `newsdesk.py`: CC filter on the yt-dlp search. `preparation.py`: licence and channel id saved in `source.json`. `autopilot.py`: CC BY note in the credit, `posted_sources` / `copyright_audit`. `app_runtime.py copyright-audit` command.
+- `config/copyright.json`: `mode`, `permitted_channels`, `permitted_channel_ids`, `block_channel_ids`; Tyrone Magnus blocked by name and id.
+- Tests: legacy content-policy tests run in blocklist mode (each isolates its own rule); fixtures in test_autopilot, test_source_screening, test_studio_upgrade and test_dashboard now carry a CC licence; the "Kai Cenat Clips" allowed examples were replaced (that channel is now on the do-not-clip list, owner rule change). New `PermissionFirstTests` (7 tests).
+
+Decision: permission-first rather than a bigger blocklist, because the strike came from a mid-size creator no blocklist would have named. Honest limits: no rule guarantees zero risk (fake CC uploads, music inside CC videos), and clip volume will drop sharply.
+
+Mac: autopilot paused at the owner's choice (decision card, 2026-12-02 03:04 UTC) until this is installed.
+
+Tests: before 164 OK (3 skipped without Streamlit); after `python -m unittest discover -s tests -v` → 171 OK with Streamlit installed, 0 skipped (CI caught the dashboard fixture, which the first local run skipped).
+
