@@ -298,3 +298,17 @@ Mac: autopilot paused at the owner's choice (decision card, 2026-12-02 03:04 UTC
 
 Tests: before 164 OK (3 skipped without Streamlit); after `python -m unittest discover -s tests -v` → 171 OK with Streamlit installed, 0 skipped (CI caught the dashboard fixture, which the first local run skipped).
 
+## 2026-12-09 — Claude — Anime Studio MVP (text to finished episode to YouTube)
+
+Why: the owner is repurposing the channel into an AI anime series about Abidjan (~10-minute episodes) and wants his own studio software, sellable later, where text becomes scenes, shots, generated assets, an automatic edit and a YouTube upload with no manual editing. Research thread recommendation: about $40 per episode, ~40% stills with camera moves, ~45% cheap image-to-video, ~15% hero shots.
+
+Changes (all new files; no existing module changed):
+- `anime_studio/` package: `breakdown.py` (Claude `claude-opus-5-5` with adaptive thinking and JSON-schema output writes from a premise or storyboards a script; offline parser for `NAME (emotion): line` scripts), `providers.py` (fal.ai Nano Banana 2 with character reference sheets, Kling 2.5 Turbo motion, Kling 4.0 hero, Kling lip sync; ElevenLabs TTS and Eleven Music; free demo providers), `produce.py` (hash-keyed asset cache, cost estimate, budget guard, automatic voice assignment, per-shot fallback), `assemble.py` (FFmpeg cut with camera moves, fades, title/end cards, ducked music, -14 LUFS, burned subtitles, thumbnail, FCPXML for DaVinci Resolve), `publish.py` (YouTube upload reusing pipeline sign-in helpers), `jobs.py`, `server.py` + `web/` (local web app on 127.0.0.1:8765).
+- `Studio.command` launcher, `requirements-studio.txt`, `tests/test_anime_studio.py` (14 tests).
+
+Decisions: separate package in this repo rather than a new repository, so it shares the Mac install, YouTube sign-in and updater; it can be split out later with `git subtree split`. Midjourney and Suno are not used because they have no official API; DaVinci Resolve is optional (no cloud API; FCPXML export provided). Prices in Settings are estimates except Kling 4.0 ($0.157/s) and Kling lip sync ($0.014/s) from fal's model pages.
+
+Verified: free demo episode renders end to end (3 scenes, 15 shots, 68 s, 1080p, burned subtitles, thumbnail, FCPXML) in about 50 s on the cloud container; dashboard screens checked in a headless browser with no console errors. Not verified: real fal.ai and ElevenLabs calls (no keys in this environment).
+
+Tests: before 171 OK (3 skipped without Streamlit); after `python -m unittest discover -s tests -v` → 185 OK (3 skipped without Streamlit), including 14 new studio tests.
+

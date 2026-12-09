@@ -1,0 +1,4 @@
+# Anime Studio (python -m anime_studio). The YouTube client comes from requirements.txt.
+anthropic>=0.75
+fal-client>=0.7
+Pillow>=10.1,<13

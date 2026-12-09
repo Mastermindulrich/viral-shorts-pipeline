@@ -1,6 +1,6 @@
 # Viral Moment Clips — Shared Handoff (Claude and Codex/ChatGPT)
 
-Updated: 2026-12-01 (America/Toronto)
+Updated: 2026-12-09 (America/Toronto)
 Canonical repository: `https://github.com/Mastermindulrich/viral-shorts-pipeline`
 Canonical GitHub branch: `main`
 Last recorded state: see the newest entry in `PROJECT_COLLABORATION_LOG.md`.
@@ -15,6 +15,18 @@ The owner (Ulrich) switches between Claude and Codex/ChatGPT on this repository.
 4. Keep every rule in section 2 and the workflow in section 3.
 5. In the same commit or PR as any change: append a dated entry to `PROJECT_COLLABORATION_LOG.md` (assistant, commit/PR, what changed, decisions and why, tests run and results) and update any section here whose facts changed.
 6. Commit only when the complete suite passes. Never commit secrets, OAuth tokens or `data/`.
+
+## 1a. Anime Studio (new product, 2026-12-09)
+
+The owner is turning the channel into an AI anime series about life in Abidjan (about 10-minute episodes, French with Ivorian/Nouchi flavour) and asked for "my own anime making software that we could scale and sell": text to scenes to shots to full video to YouTube, with no manual editing. It lives in `anime_studio/` as a separate package (own README with plan and architecture, own tests in `tests/test_anime_studio.py`, own data in `data/studio/`, own launcher `Studio.command`, own extra dependencies in `requirements-studio.txt`, web app on port 8765). Its only link to the clip pipeline is YouTube sign-in: `anime_studio/publish.py` calls `pipeline.credentials`, `verify_channel`, `quota_refusal`, `dropped_connection` and `UPLOAD_RESUME_WAITS`. Keep those names stable or update `publish.py` with them.
+
+Rules for the studio:
+- Providers are called only through `anime_studio/providers.py`; `mode: demo` (or no key) never spends. Keys live in `data/studio/secrets.json` (mode 600) or the environment, never in Git.
+- The budget guard (`produce.Producer.charge`) runs before every paid call; default $45 per episode.
+- Shot mix caps: hero ≤ 15%, still ≥ 40% (`breakdown.balance_kinds`).
+- Episodes upload in category 1 (Film & Animation), language `fr`, private by default or scheduled (`publishAt` forces private); a receipt is reserved before upload and a second send is refused. No "Source:" line (original content).
+- The clip pipeline's 15–180 s, English-only and copyright rules in section 2 apply to clips, not to studio episodes.
+- Autopilot for GTA/viral clips stays paused (owner choice) and is not used by the studio.
 
 ## 1. Product goal
 
@@ -212,6 +224,7 @@ Owner: "Major user interface upgrade… premium app look and feel… feel like m
 - `learning.py` — per-channel success memory and per-niche performance from the channel's own Shorts
 - `ui.py` — dashboard visual language (CSS, hero, tiles, cards, chips)
 - `config/copyright.json` — copyright guard mode (`permission_only` default), permitted channels, block lists and legacy `allow_channels`
+- `anime_studio/` — Anime Studio (section 1a): `store`, `breakdown`, `providers`, `produce`, `assemble`, `publish`, `jobs`, `server`, `web/`; run with `Studio.command` or `python -m anime_studio`
 - `autopilot.py` — unattended hourly posting; also calls the news desk (`news_footage`, `news_images`), whose failures never block clips
 - `config/discovery.json` — base discovery settings; updater preserves local JSON configuration
 - `config/settings.json` — channel guard and daily upload limit
