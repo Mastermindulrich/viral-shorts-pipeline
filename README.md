@@ -1,5 +1,7 @@
 # Viral Moment Clips
 
+> **New: Anime Studio.** Text to finished anime episode to YouTube, no editing. Double-click `Studio.command`; details in [`anime_studio/README.md`](anime_studio/README.md).
+
 A local Shorts studio: discover promising YouTube sources, select complete moments,
 create English captions, review and publish. Original sound only; no narration.
 The former 60-second cap has been removed. New clips may be up to 180 seconds, with the shortest coherent self-contained cut preferred. The dashboard publishes approved
