@@ -305,6 +305,41 @@ def install():
     else: raise RuntimeError('Service installed but startup failed. Open '+str(LOG))
     subprocess.run(['open',str(app)],check=True)
     print('Installed. Open ~/Applications/Viral Moment Clips.app. Logs: '+str(LOG))
+    if (p.ROOT/'anime_studio').exists():
+        try: install_studio(open_page=False)
+        except Exception as exc: print('Anime Studio auto-start not set up: '+str(exc)[:200])
+
+STUDIO_LABEL='com.viralmomentclips.studio'
+STUDIO_URL='http://127.0.0.1:8765'
+STUDIO_PATH='/opt/homebrew/opt/ffmpeg-full/bin:/usr/local/opt/ffmpeg-full/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin'
+
+def studio_agent(root=None, home=None):
+    """launchd job that keeps Anime Studio running at login and restarts it if it stops (owner 2026-12-12)."""
+    root=Path(root or p.ROOT); home=Path(home or Path.home())
+    log=root/'data'/'logs'/'studio.log'
+    return dict(Label=STUDIO_LABEL,ProgramArguments=[str(root/'.venv/bin/python'),'-m','anime_studio','serve','--no-browser'],
+                WorkingDirectory=str(root),RunAtLoad=True,KeepAlive=True,StandardOutPath=str(log),StandardErrorPath=str(log),
+                EnvironmentVariables={'PATH':STUDIO_PATH})
+
+def install_studio(open_page=True):
+    import plistlib, urllib.request
+    if sys.platform!='darwin': raise RuntimeError('Mac installation must run on your Mac.')
+    folder=Path.home()/'Library'/'LaunchAgents'; folder.mkdir(parents=True,exist_ok=True)
+    (p.DATA/'logs').mkdir(parents=True,exist_ok=True)
+    plist=folder/(STUDIO_LABEL+'.plist')
+    plist.write_bytes(plistlib.dumps(studio_agent()))
+    target=f'gui/{os.getuid()}'
+    subprocess.run(['launchctl','bootout',target,str(plist)],capture_output=True)
+    subprocess.run(['launchctl','bootstrap',target,str(plist)],check=True)
+    app=Path.home()/'Applications'/'Anime Studio.app'; app.parent.mkdir(exist_ok=True)
+    subprocess.run(['osacompile','-o',str(app),'-e',f'open location "{STUDIO_URL}"'],check=True)
+    for _ in range(40):
+        try:
+            urllib.request.urlopen(STUDIO_URL+'/api/state',timeout=1); break
+        except Exception: time.sleep(.5)
+    else: raise RuntimeError('Anime Studio did not start. See data/logs/studio.log')
+    if open_page: subprocess.run(['open',STUDIO_URL],check=False)
+    print('Anime Studio now starts by itself at login: '+STUDIO_URL+' (also ~/Applications/Anime Studio.app)')
 
 def run_update_checks():
     stage('Validating update')
@@ -342,6 +377,8 @@ def update():
         stage('Installing update')
         subprocess.run(['git','merge','--ff-only',remote],cwd=p.ROOT,check=True)
         subprocess.run([sys.executable,'-m','pip','install','-r','requirements.txt','-r','requirements-preparation.txt'],cwd=p.ROOT,check=True)
+        if (p.ROOT/'requirements-studio.txt').exists():
+            subprocess.run([sys.executable,'-m','pip','install','-r','requirements-studio.txt'],cwd=p.ROOT,check=True)
         run_update_checks()
     except Exception:
         subprocess.run(['git','reset','--hard',old],cwd=p.ROOT,check=True)
@@ -350,6 +387,11 @@ def update():
         for path,content in config.items(): path.write_bytes(content)
         if stash: print('Original configuration also retained in git stash.',flush=True)
     state=p.read(STATE); state.update(status='complete',stage='Updated; dashboard restarting'); p.write(STATE,state)
+    if (p.ROOT/'anime_studio').exists():
+        try:
+            install_studio(open_page=False)
+        except Exception as exc:
+            print('Anime Studio auto-start not set up: '+str(exc)[:200],flush=True)
     subprocess.run(['launchctl','kickstart','-k',f'gui/{os.getuid()}/{LABEL}'],check=True)
 
 def autopilot_tick(wait=True, sleep=time.sleep):
@@ -368,6 +410,7 @@ def autopilot_tick(wait=True, sleep=time.sleep):
 
 if __name__=='__main__':
     if sys.argv[1]=='install': install()
+    elif sys.argv[1]=='install-studio': install_studio()
     elif sys.argv[1]=='task': execute(sys.argv[2])
     elif sys.argv[1]=='autopilot-tick': sys.exit(autopilot_tick())
     elif sys.argv[1]=='install-autopilot':

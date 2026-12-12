@@ -312,3 +312,11 @@ Verified: free demo episode renders end to end (3 scenes, 15 shots, 68 s, 1080p,
 
 Tests: before 171 OK (3 skipped without Streamlit); after `python -m unittest discover -s tests -v` → 185 OK (3 skipped without Streamlit), including 14 new studio tests.
 
+
+## 2026-12-12 — Claude — Anime Studio starts by itself
+
+Why: the owner reported that http://127.0.0.1:8765 stopped working. `Studio.command` ran the server inside its Terminal window, so closing the window, logging out or restarting the Mac stopped the studio.
+
+Changes: `app_runtime.py` adds `studio_agent()` / `install_studio()` (launchd job `com.viralmomentclips.studio`, RunAtLoad + KeepAlive, PATH with Homebrew FFmpeg, log `data/logs/studio.log`, `~/Applications/Anime Studio.app`) and the `install-studio` command. `install()` and Update app set it up too (Update app also installs `requirements-studio.txt` and restarts the studio on the new code). `Studio.command` now installs the job instead of running the server in its window, falling back to the old behavior if launchd setup fails. New test `AutoStartTests`.
+
+Tests: before 185 OK (3 skipped without Streamlit); after `python -m unittest discover -s tests` → 186 OK (3 skipped).

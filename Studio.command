@@ -23,6 +23,9 @@ command -v ffmpeg >/dev/null || [ -x /opt/homebrew/bin/ffmpeg ] || echo 'FFmpeg 
 export PATH="/opt/homebrew/opt/ffmpeg-full/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 if curl -s -o /dev/null http://127.0.0.1:8765/api/state; then
   open http://127.0.0.1:8765
+elif .venv/bin/python app_runtime.py install-studio; then
+  echo 'Anime Studio now starts by itself when you log in. You can close this window.'
 else
+  echo 'Auto-start could not be set up; running the studio in this window instead (keep it open).'
   exec .venv/bin/python -m anime_studio serve
 fi
