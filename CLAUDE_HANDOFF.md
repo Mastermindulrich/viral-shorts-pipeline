@@ -27,6 +27,7 @@ Rules for the studio:
 - Episodes upload in category 1 (Film & Animation), language `fr`, private by default or scheduled (`publishAt` forces private); a receipt is reserved before upload and a second send is refused. No "Source:" line (original content).
 - The clip pipeline's 15–180 s, English-only and copyright rules in section 2 apply to clips, not to studio episodes.
 - Autopilot for GTA/viral clips stays paused (owner choice) and is not used by the studio.
+- The studio runs as its own launchd job `com.viralmomentclips.studio` (`app_runtime.install_studio`, `.venv/bin/python -m anime_studio serve --no-browser`, KeepAlive, log `data/logs/studio.log`) so http://127.0.0.1:8765 works after a restart or a closed Terminal. `Studio.command`, `install` and Update app set it up; `~/Applications/Anime Studio.app` opens the page.
 
 ## 1. Product goal
 

@@ -230,6 +230,17 @@ class PublishTests(StudioCase):
         service.videos().insert.assert_not_called()
 
 
+class AutoStartTests(unittest.TestCase):
+    def test_studio_launch_agent_keeps_the_server_running_with_ffmpeg_on_path(self):
+        import app_runtime
+        config = app_runtime.studio_agent('/Users/x/vsp', '/Users/x')
+        self.assertEqual(config['Label'], 'com.viralmomentclips.studio')
+        self.assertEqual(config['ProgramArguments'], ['/Users/x/vsp/.venv/bin/python', '-m', 'anime_studio', 'serve', '--no-browser'])
+        self.assertTrue(config['RunAtLoad'] and config['KeepAlive'])
+        self.assertIn('/opt/homebrew/bin', config['EnvironmentVariables']['PATH'])
+        self.assertEqual(config['WorkingDirectory'], '/Users/x/vsp')
+
+
 class ServerTests(StudioCase):
     def setUp(self):
         super().setUp()
