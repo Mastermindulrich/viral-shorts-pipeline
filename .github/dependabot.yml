@@ -1,0 +1,20 @@
+# Low-noise dependency updates: one grouped PR per ecosystem per month.
+# Security fixes for known vulnerabilities still come as soon as GitHub finds one (if alerts are on).
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 1
+    groups:
+      all:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 1
+    groups:
+      all:
+        patterns: ["*"]
