@@ -320,3 +320,11 @@ Why: the owner reported that http://127.0.0.1:8765 stopped working. `Studio.comm
 Changes: `app_runtime.py` adds `studio_agent()` / `install_studio()` (launchd job `com.viralmomentclips.studio`, RunAtLoad + KeepAlive, PATH with Homebrew FFmpeg, log `data/logs/studio.log`, `~/Applications/Anime Studio.app`) and the `install-studio` command. `install()` and Update app set it up too (Update app also installs `requirements-studio.txt` and restarts the studio on the new code). `Studio.command` now installs the job instead of running the server in its window, falling back to the old behavior if launchd setup fails. New test `AutoStartTests`.
 
 Tests: before 185 OK (3 skipped without Streamlit); after `python -m unittest discover -s tests` → 186 OK (3 skipped).
+
+## 2026-12-13 — Claude — Dependabot (monthly, grouped)
+
+Why: the owner asked for free GitHub helpers on all his repositories with few bot emails.
+
+Changes: `.github/dependabot.yml` only. One grouped update PR per month for the pip requirements files and one for GitHub Actions. No code changed.
+
+Tests: before 186 OK (5 skipped); after `python -m unittest discover -s tests` → 186 OK (5 skipped).
